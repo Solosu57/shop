@@ -124,8 +124,9 @@ $('send').onclick=function(){var e=check();if(e){$('err').textContent=e[0];if(e[
  var b=$('send');b.disabled=true;b.textContent='送出中…';$('err').textContent='';
  var bad=function(t){b.disabled=false;b.textContent='送出訂單';$('err').textContent=t};
  if(!ENDPOINT){setTimeout(function(){done({no:'N000'},o)},500);return}
- var c=window.AbortController?new AbortController():null,tm=setTimeout(function(){c&&c.abort()},25000);
- fetch(ENDPOINT,{method:'POST',body:new URLSearchParams({data:JSON.stringify(o)}),signal:c?c.signal:undefined}).then(function(r){return r.json()}).then(function(r){clearTimeout(tm);if(r.ok)return done(r,o);bad(r.error=='busy'?'下單人數較多，等 10 秒再送出':r.error=='price'?'價格有更新，請重新整理頁面':'資料有誤，請檢查後再送出')}).catch(function(){clearTimeout(tm);bad('網路不穩，再送一次，不會重複')})};
+ var n=0,go=function(){n++;var c=window.AbortController?new AbortController():null,tm=setTimeout(function(){c&&c.abort()},45000);
+ var again=function(t){if(n<5){b.textContent='排隊中，請稍候…';setTimeout(go,2000+Math.random()*3000)}else bad(t)};
+ fetch(ENDPOINT,{method:'POST',body:new URLSearchParams({data:JSON.stringify(o)}),signal:c?c.signal:undefined}).then(function(r){return r.json()}).then(function(r){clearTimeout(tm);if(r.ok)return done(r,o);if(r.error=='busy')return again('下單人數較多，請再按一次送出');bad(r.error=='price'?'價格有更新，請重新整理頁面':'資料有誤，請檢查後再送出')}).catch(function(){clearTimeout(tm);n<2?again():bad('網路不穩，再送一次，不會重複')})};go()};
 function done(r,o){var s={no:r.no,pay:o.pay,total:o.total,name:o.name,email:o.email,items:o.cart.map(function(l){var p=prod(l.id);return(p.cap?full(p):full(p)+' '+l.s)+' ×'+l.q}).concat(Object.keys(o.gift).filter(function(k){return o.gift[k]>0}).map(function(k){return'贈 '+full(prod(k))+' ×'+o.gift[k]})),to:o.city+o.area+o.addr};
  put('ok',s);put('d',null);d={cart:[],gift:{},f:{},uid:uid()};F.forEach(function(i){if(['date','last5','note'].indexOf(i)>=0)$(i).value='';});$('send').disabled=false;$('send').textContent='送出訂單';draw();show(s)}
 function show(s){document.body.className='fin';$('form').hidden=true;$('bar').hidden=true;$('ok').hidden=false;
