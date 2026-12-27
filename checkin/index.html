@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>尾牙報到打勾</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#141414,#f5f3ec);--dim:light-dark(#5c5c5c,#b5b2a8);--ln:light-dark(#d9d9d9,#3a3a3a);--on:light-dark(#fff3a8,#4a4100);--y:#ffdc00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid #1c6fb0;outline-offset:-3px}[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:#141414;color:#fff}.w{max-width:1100px;margin:auto;padding:0 14px}
+.h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:10px}h1{font-size:18px;margin:0}.h strong{font-size:34px;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}.h span{font-size:17px;font-weight:700}
+.bar{height:6px;background:#444;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--y)}
+.f{display:flex;gap:8px;padding-bottom:10px}.f input{flex:1;height:46px;border:0;border-radius:6px;padding:0 12px;background:#fff;color:#141414}.f button{height:46px;border:0;border-radius:6px;padding:0 14px;background:#3a3a3a;color:#fff;font-weight:700;white-space:nowrap}.f button[aria-pressed=true]{background:var(--y);color:#141414}
+#msg{background:#c9301a;color:#fff;font-weight:700;padding:8px 14px;text-align:center}#msg.i{background:#3a3a3a}
+h2{font-size:15px;margin:18px 0 4px;color:var(--dim)}.L{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));column-gap:20px}
+.p{display:flex;align-items:stretch;border-bottom:1px solid var(--ln)}.p.on{background:var(--on)}.m{flex:1;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border:0;background:none;text-align:left}
+.x{flex:none;width:32px;height:32px;border:2.5px solid var(--ink);border-radius:5px;display:grid;place-items:center;font-size:24px;font-weight:900;line-height:1}.on .m .x,.k[aria-pressed=true]{background:#141414;border-color:#141414;color:var(--y)}
+.m b{display:block;font-size:20px;line-height:1.2}.m small{font-size:14px;color:var(--dim)}
+.g{display:flex;align-items:center;gap:5px;padding-right:8px;font-size:13px;color:var(--dim)}.k{width:44px;height:44px;border:2px dashed var(--ink);border-radius:5px;background:none;font-weight:700;font-size:15px;padding:0;color:var(--ink)}.k[aria-pressed=true]{border-style:solid;font-size:22px}
+form{display:flex;gap:8px;margin-top:8px}form input{flex:1;height:48px;border:2px solid var(--ink);border-radius:6px;padding:0 12px;background:none;font-size:16px}form button,.e button{height:48px;border:2px solid var(--ink);border-radius:6px;background:none;padding:0 16px;font-weight:700}
+.e{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 60px}#none{padding:26px 0;font-size:18px}
+</style></head><body>
+<header><div class="w"><div class="h"><h1>尾牙報到</h1><div><strong id="c">0</strong> <span>／ <span id="all">0</span> 人到了</span></div></div><div class="bar"><i id="b"></i></div>
+<div class="f"><input id="q" type="search" placeholder="找名字" aria-label="找名字" autocomplete="off"><button id="un" aria-pressed="false">只看未到</button></div></div><div id="msg" class="i" role="status">連線中…</div></header>
+<main class="w"><div id="list"></div><p id="none" hidden>沒有符合的名字。</p>
+<h2>名單上沒有的人</h2><div class="L" id="wk"></div><form id="ad"><input id="nm" maxlength="20" placeholder="輸入名字" aria-label="名單上沒有的人" autocomplete="off"><button>加入並打勾</button></form>
+<div class="e"><button id="cp">複製未到名單</button></div></main>
+<script>
+{ const API = 'https://script.google.com/macros/s/AKfycbz-embs5Npg87Y9R5Db2wVTKUMQPfK_CvBy8OC2HbMmC3diI6f46WBWbBfY3A3PCgDO/exec', K = 'nid_ck2', $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; };
+const mem = { get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+/* L：試算表上的名單；D：這支手機還沒傳上去的勾選。畫面＝L 疊上 D */
+const o = mem.get(K)||{}; let L = o.L||[], D = o.D||{}, un = false, busy = false, tm = 0, fail = 0, seen = 0, bad = false, code = mem.get('nid_ck_code')||''; const m0 = location.hash.match(/^#c-([a-z0-9]{8,24})$/); if(m0){ code = m0[1]; mem.set('nid_ck_code', code); }
+const R = {}, keep = () => mem.set(K, {L, D}), st = p => D[p.id]||{on:p.on, g:p.g};
+const all = () => { const have = new Set(L.map(r => r[0])); return [...L.map(r => ({id:r[0], n:r[1], u:r[2], t:r[3], c:r[4], on:!!r[5], g:r[6]})), ...Object.entries(D).filter(([id, d]) => id[0] === 'w' && !have.has(id)).map(([id, d]) => ({id, n:d.n, u:'', t:'名單外', c:0, on:d.on, g:0}))]; };
+function row(p){ const d = el('div','p'), m = el('button','m'), x = el('span','x'), t = el('span'); t.append(el('b','',p.n), el('small','',p.u)); m.append(x, t); d.append(m); m.onclick = () => { const s = st(R[p.id].p); set(p.id, {on:!s.on, g:s.g}); }; const k = [];
+  if(p.c){ const g = el('div','g'); g.append('攜伴'); for(let i = 0; i < p.c; i++){ const b = el('button','k'); b.onclick = () => { const s = st(R[p.id].p); set(p.id, {on:s.on, g:i < s.g ? s.g-1 : s.g+1}); }; g.append(b); k.push(b); } d.append(g); } R[p.id] = {d, m, x, k, p}; return d; }
+let built = ''; function build(A){ const B = A.filter(p => p.t !== '名單外'), j = JSON.stringify(B.map(p => [p.id,p.n,p.u,p.t,p.c])); B.forEach(p => { if(R[p.id]) R[p.id].p = p; }); if(j === built) return; built = j; for(const k in R) delete R[k]; $('list').replaceChildren(...[...new Set(B.map(p => p.t))].map(t => { const s = el('section'), l = el('div','L'); s.append(el('h2','',t), l); B.filter(p => p.t === t).forEach(p => l.append(row(p))); return s; })); }
+let arm = '', at = 0; function paint(){ const A = all(); build(A); let c = 0, tot = 0, vis = 0; const q = $('q').value.trim().toLowerCase();
+  for(const id in R){ const {d, m, x, k, p} = R[id], s = st(p), g = Math.min(s.g, p.c); d.classList.toggle('on', s.on); x.textContent = s.on ? '✓' : ''; m.setAttribute('aria-pressed', s.on); m.setAttribute('aria-label', p.n+(s.on ? ' 已到' : ' 未到')); k.forEach((b, i) => { b.setAttribute('aria-pressed', i < g); b.textContent = i < g ? '✓' : i+1; b.setAttribute('aria-label', p.n+' 的攜伴 '+(i+1)+(i < g ? ' 已到' : ' 未到')); }); c += (s.on ? 1 : 0)+g; tot += 1+p.c;
+    d.hidden = !!(q && !(p.n+p.u).toLowerCase().includes(q)) || (un && s.on && g >= p.c); if(!d.hidden) vis++; }
+  document.querySelectorAll('#list section').forEach(s => s.hidden = ![...s.querySelectorAll('.p')].some(e => !e.hidden)); $('none').hidden = vis > 0 || !L.length; $('none').textContent = un && !q ? '全部都到了。' : '沒有符合的名字。';
+  const w = A.filter(p => p.t === '名單外' && st(p).on); $('wk').replaceChildren(...w.map(p => { const d = el('div','p on'), m = el('button','m'), t = el('span'); t.append(el('b','',p.n), el('small','',arm === p.id ? '再點一下就取消' : '點一下取消')); m.append(el('span','x','✓'), t); m.onclick = () => { if(arm === p.id){ arm = ''; set(p.id, {on:false, g:0, n:p.n}); } else { arm = p.id; clearTimeout(at); at = setTimeout(() => { arm = ''; paint(); }, 3000); paint(); } }; d.append(m); return d; }));
+  c += w.length; tot += w.length; $('c').textContent = c; $('all').textContent = tot; $('b').style.width = (tot ? c/tot*100 : 0)+'%'; }
+const note = (t, i) => { $('msg').hidden = !t; $('msg').textContent = t||''; $('msg').className = i ? 'i' : ''; };
+function tell(){ const n = Object.keys(D).length; if(bad) note('網址不完整或不對，請跟 Solo 拿新的。'); else if(fail > 1) note(`連線不穩${n ? `，有 ${n} 筆還沒傳` : ''}。可以繼續勾，連上會自動補傳。`); else if(!seen) note('連線中…', 1); else note(''); }
+function set(id, v){ D[id] = {...v, v:(D[id]?.v||0)+1}; keep(); paint(); clearTimeout(tm); tm = setTimeout(sync, 350); }
+async function sync(){ clearTimeout(tm); if(busy || bad) return; busy = true; const S = Object.entries(D).map(([id, d]) => ({id, ...d})), c = new AbortController(), k = setTimeout(() => c.abort(), 20000);
+  try{ const r = await (await fetch(API, {method:'POST', body:new URLSearchParams({data:JSON.stringify({k:code, ops:S})}), signal:c.signal})).json(); if(r.error === 'key') bad = true; else if(r.ok){ S.forEach(s => { if(D[s.id]?.v === s.v) delete D[s.id]; }); L = r.l; seen = 1; fail = 0; keep(); paint(); } else fail++; }catch(e){ fail++; }
+  clearTimeout(k); busy = false; tell(); clearTimeout(tm); if(!bad) tm = setTimeout(sync, Object.keys(D).length ? (fail ? 3000 : 300) : document.hidden ? 60000 : 5000); }
+$('q').oninput = paint; $('un').onclick = () => { un = !un; $('un').setAttribute('aria-pressed', un); paint(); };
+$('ad').onsubmit = e => { e.preventDefault(); const n = $('nm').value.trim(); if(!n) return; $('nm').value = ''; set('w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6).padEnd(4,'0'), {on:true, g:0, n}); };
+$('cp').onclick = async () => { const a = all().filter(p => p.t !== '名單外').flatMap(p => { const s = st(p), l = p.c-Math.min(s.g, p.c); return [...(s.on ? [] : [p.n]), ...(l ? [p.n+'的攜伴 '+l+' 位'] : [])]; }); let ok = '已複製'; try{ await navigator.clipboard.writeText(a.length ? '還沒到：\n'+a.join('\n') : '全部都到了'); }catch(e){ ok = '沒有複製成功'; } $('cp').textContent = ok; setTimeout(() => $('cp').textContent = '複製未到名單', 2000); };
+document.addEventListener('visibilitychange', () => { if(!document.hidden) sync(); }); addEventListener('online', sync);
+paint(); if(!code){ note('請用 Solo 傳的完整網址打開。'); } else { tell(); sync(); }
+}</script></body></html>
